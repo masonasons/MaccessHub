@@ -13,9 +13,6 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
     // Menu extras: item 1–9, and 0 for the tenth
     case menuExtra1, menuExtra2, menuExtra3, menuExtra4, menuExtra5
     case menuExtra6, menuExtra7, menuExtra8, menuExtra9, menuExtra10
-    // Speech history
-    case speechHistoryPrevious, speechHistoryNext, speechHistoryCopy
-    case speechHistoryStartRecording, speechHistoryStopRecording, speechHistoryShow, speechHistoryClear
     // App control
     case toggleEventSounds, toggleKeyClicks, toggleFocusSounds, toggleProgressBeepStyle, toggleDiskSounds, speakStatus, openSettings
 
@@ -26,7 +23,6 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
         case systemInfo = "System Information"
         case focus = "Application & Focus"
         case menuExtras = "Menu Extras"
-        case speechHistory = "Speech History"
         case app = "MaccessHub"
         var id: String { rawValue }
         var actions: [HotKeyAction] { HotKeyAction.allCases.filter { $0.group == self } }
@@ -44,9 +40,6 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
         case .menuExtra1, .menuExtra2, .menuExtra3, .menuExtra4, .menuExtra5,
              .menuExtra6, .menuExtra7, .menuExtra8, .menuExtra9, .menuExtra10:
             return .menuExtras
-        case .speechHistoryPrevious, .speechHistoryNext, .speechHistoryCopy, .speechHistoryStartRecording,
-             .speechHistoryStopRecording, .speechHistoryShow, .speechHistoryClear:
-            return .speechHistory
         case .toggleEventSounds, .toggleKeyClicks, .toggleFocusSounds, .toggleProgressBeepStyle, .toggleDiskSounds,
              .speakStatus, .openSettings:
             return .app
@@ -91,13 +84,6 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
         case .toggleProgressBeepStyle: return "Switch progress beeps between Classic and Pleasant"
         case .toggleDiskSounds: return "Turn disk sounds on or off"
         case .speakStatus: return "Speak which sounds are on"
-        case .speechHistoryPrevious: return "Previous announcement"
-        case .speechHistoryNext: return "Next announcement"
-        case .speechHistoryCopy: return "Copy current announcement"
-        case .speechHistoryStartRecording: return "Start recording speech"
-        case .speechHistoryStopRecording: return "Stop recording and copy speech"
-        case .speechHistoryShow: return "Show speech history window"
-        case .speechHistoryClear: return "Clear speech history"
         case .openSettings: return "Open MaccessHub settings"
         }
     }
@@ -141,12 +127,7 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
         case .openSettings: return KeyCombo("=", cs)
         // Plattersong's toggle.
         case .toggleDiskSounds: return KeyCombo("k", cs)
-        // As in the NVDA add-on.
-        case .speechHistoryPrevious: return KeyCombo(keyCode: UInt16(kVK_F11), modifiers: .shift)
-        case .speechHistoryNext: return KeyCombo(keyCode: UInt16(kVK_F12), modifiers: .shift)
-        case .speechHistoryCopy: return KeyCombo(keyCode: UInt16(kVK_F12), modifiers: [])
-        case .toggleEventSounds, .toggleKeyClicks, .toggleFocusSounds, .toggleProgressBeepStyle, .speakStatus,
-             .speechHistoryStartRecording, .speechHistoryStopRecording, .speechHistoryShow, .speechHistoryClear:
+        case .toggleEventSounds, .toggleKeyClicks, .toggleFocusSounds, .toggleProgressBeepStyle, .speakStatus:
             return nil
         }
     }

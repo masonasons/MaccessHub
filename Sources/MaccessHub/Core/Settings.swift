@@ -331,22 +331,6 @@ struct SystemInfoSettings: Codable {
     }
 }
 
-struct SpeechHistorySettings: Codable {
-    var enabled = true
-    var maximumEntries = 500
-    var trimLeadingWhitespace = true
-    var trimTrailingWhitespace = true
-
-    init() {}
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        enabled = c.value(.enabled, default: true)
-        maximumEntries = c.value(.maximumEntries, default: 500)
-        trimLeadingWhitespace = c.value(.trimLeadingWhitespace, default: true)
-        trimTrailingWhitespace = c.value(.trimTrailingWhitespace, default: true)
-    }
-}
-
 /// Disk sounds (from Plattersong): a click for each physical disk read and write.
 struct DiskSoundSettings: Codable, Equatable {
     var enabled = false
@@ -374,7 +358,6 @@ struct SettingsData: Codable {
     var systemInfo = SystemInfoSettings()
     /// Volume, EQ and reverb for each sound group. Defaults change nothing.
     var soundProcessing = SoundProcessingSettings()
-    var speechHistory = SpeechHistorySettings()
     var diskSounds = DiskSoundSettings()
     /// event ID → absolute file path chosen by the user; beats any pack.
     var soundOverrides: [String: String] = [:]
@@ -396,7 +379,6 @@ struct SettingsData: Codable {
         menuExtras = c.value(.menuExtras, default: MenuExtraSettings())
         systemInfo = c.value(.systemInfo, default: SystemInfoSettings())
         soundProcessing = c.value(.soundProcessing, default: SoundProcessingSettings())
-        speechHistory = c.value(.speechHistory, default: SpeechHistorySettings())
         diskSounds = c.value(.diskSounds, default: DiskSoundSettings())
         soundOverrides = c.value(.soundOverrides, default: [:])
         hotkeys = c.value(.hotkeys, default: [:])
@@ -433,7 +415,6 @@ struct SettingsData: Codable {
         var result: [HotKeyAction: KeyCombo] = [:]
         for action in HotKeyAction.allCases {
             if action.group == .menuExtras, !menuExtras.enabled { continue }
-            if action.group == .speechHistory, !speechHistory.enabled { continue }
             if let combo = combo(for: action) { result[action] = combo }
         }
         return result
