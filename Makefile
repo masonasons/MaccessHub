@@ -55,3 +55,6 @@ check:
 	swiftc -Onone -parse-as-library -o $(BUILD)/related-sounds-check Tests/RelatedSoundsCheck.swift \
 	  Sources/MaccessHub/Sound/SoundEvent.swift
 	$(BUILD)/related-sounds-check
+	swiftc -Onone -parse-as-library -o $(BUILD)/folder-watch-check Tests/FolderWatchCheck.swift \
+	  Sources/MaccessHub/Features/EventSounds/FolderChanges.swift
+	$(BUILD)/folder-watch-check
