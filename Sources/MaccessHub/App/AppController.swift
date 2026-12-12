@@ -82,7 +82,7 @@ final class AppController {
         processInfo = ProcessInfoFeature(speaker: speaker)
         diskSounds = DiskSoundsFeature(engine: engine)
         eventMonitors = [workspaceMonitor, PowerMonitor(), NetworkMonitor(), USBMonitor(),
-                         BluetoothMonitor(), UIEventMonitor()]
+                         BluetoothMonitor(), UIEventMonitor(), TrashMonitor()]
 
         for monitor in eventMonitors {
             monitor.onEvent = { [weak self] id in self?.handleEvent(id) }
