@@ -31,6 +31,10 @@ targets:
       - path: Resources/Soundpacks
         type: folder
         buildPhase: resources
+      # Progress Pulse sounds, with their licence and credits (see CREDITS.txt).
+      - path: Resources/ProgressPulse
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: Sparkle
     entitlements:

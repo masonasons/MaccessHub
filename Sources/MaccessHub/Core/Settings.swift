@@ -173,6 +173,13 @@ struct ProgressSettings: Codable {
     /// Pleasant pitch at 100 percent, 600 to 4000 Hz (the add-on offers 1200 to 1800).
     /// Wider so people who hear high or low pitches poorly can fit the sweep to their hearing.
     var beepHighHz = 1720
+    /// Progress Pulse sounds (ids from `ProgressPulse.sounds`; empty for none).
+    /// With no start, halfway or finish sound, the step sound plays there instead.
+    var pulseSound = "drop"
+    var pulseStartSound = ""
+    var pulseHalfwaySound = ""
+    var pulseFinishSound = "chime"
+    var pulsePitch: PulsePitchChange = .medium
 
     static let beepPanRange = -100...100
     static let beepLengthRange = 40...100
@@ -182,8 +189,9 @@ struct ProgressSettings: Codable {
     /// The beep for a percentage, in whichever style is chosen.
     func beepTone(percent: Int) -> SoundEngine.Tone {
         switch beepStyle {
-        case .classic:
-            // NVDA: beepMinHZ * 2 ** (percentage / 25), 40 ms.
+        case .classic, .pulse:
+            // NVDA: beepMinHZ * 2 ** (percentage / 25), 40 ms. Progress Pulse
+            // plays files instead; this is its stand-in if one is missing.
             return .classic(frequency: Double(beepMinHz) * pow(2, Double(percent) / 25), duration: 0.04)
         case .pleasant:
             let low = Double(beepLowHz.clamped(to: Self.beepLowRange))
@@ -238,7 +246,34 @@ struct ProgressSettings: Codable {
         beepLengthMs = c.value(.beepLengthMs, default: 80)
         beepLowHz = c.value(.beepLowHz, default: 110)
         beepHighHz = c.value(.beepHighHz, default: 1720)
+        pulseSound = c.value(.pulseSound, default: "drop")
+        pulseStartSound = c.value(.pulseStartSound, default: "")
+        pulseHalfwaySound = c.value(.pulseHalfwaySound, default: "")
+        pulseFinishSound = c.value(.pulseFinishSound, default: "chime")
+        pulsePitch = c.value(.pulsePitch, default: .medium)
         excludedApps = c.value(.excludedApps, default: [])
+    }
+}
+
+/// The four sounds a Progress Pulse bar can make.
+enum PulseSlot: String, CaseIterable, Identifiable {
+    case step, start, halfway, finish
+    var id: String { rawValue }
+    var keyPath: WritableKeyPath<ProgressSettings, String> {
+        switch self {
+        case .step: return \.pulseSound
+        case .start: return \.pulseStartSound
+        case .halfway: return \.pulseHalfwaySound
+        case .finish: return \.pulseFinishSound
+        }
+    }
+    var title: String {
+        switch self {
+        case .step: return "Sound as the bar moves"
+        case .start: return "Sound when a bar starts"
+        case .halfway: return "Sound at halfway"
+        case .finish: return "Sound when a bar finishes"
+        }
     }
 }
 

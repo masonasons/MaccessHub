@@ -1,0 +1,19 @@
+Progress Pulse sounds
+
+The 14 WAV files in this folder come from Progress Pulse, an NVDA add-on by
+Mohd Farhan Hussain:
+
+    https://github.com/mohd-farhan-developer/Progress_Pulse
+
+They are copied unmodified from release 1.1.3 (commit
+3182aae397a3a20109f45adf4bff91ad6d4f4642,
+addon/globalPlugins/progressPulse/sounds/).
+
+Progress Pulse is licensed under the GNU General Public License version 2. A
+copy of that licence is in LICENSE.txt in this folder.
+
+The sounds are synthesised, not recorded. Their source is the add-on's
+tools/makeSounds.py, included here unmodified as makeSounds.py. Running it with
+Python 3 rebuilds the files (it writes them into the add-on's folder layout).
+
+MaccessHub plays these files; it does not include any of the add-on's code.

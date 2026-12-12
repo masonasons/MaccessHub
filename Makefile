@@ -55,3 +55,6 @@ check:
 	swiftc -Onone -parse-as-library -o $(BUILD)/disk-click-check Tests/DiskClickCheck.swift \
 	  Sources/MaccessHub/Features/DiskSounds/DiskClick.swift
 	$(BUILD)/disk-click-check
+	swiftc -Onone -parse-as-library -o $(BUILD)/progress-pulse-check Tests/ProgressPulseCheck.swift \
+	  Sources/MaccessHub/Sound/ProgressPulse.swift
+	$(BUILD)/progress-pulse-check

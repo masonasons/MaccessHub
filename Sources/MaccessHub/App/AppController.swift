@@ -39,6 +39,8 @@ final class AppController {
     /// Last reported percent per bar identity, for beeps and speech separately.
     private var spokenProgress: [String: Int] = [:]
     private var lastBeepProgress: [String: Int] = [:]
+    /// Last percent per bar, for Progress Pulse's start, halfway and finish sounds.
+    private var pulseProgress: [String: Int] = [:]
 
     /// The app in front and its sound rule, kept up to date from activation
     /// notifications so a key press never has to ask the system.
@@ -348,6 +350,61 @@ final class AppController {
     /// pass nil, which is the middle of the screen.
     func playProgressBeep(percent: Int, frame: CGRect?) {
         let progress = settings.data.progress
+        let (pan, position) = progressBeepPlace(percent: percent, frame: frame)
+        if progress.beepStyle == .pulse {
+            // No step sound chosen: only the start, halfway and finish sounds play.
+            if progress.pulseSound.isEmpty { return }
+            if let url = ProgressPulse.url(progress.pulseSound) {
+                engine.playProgressSound(url, rate: ProgressPulse.rate(percent: percent, semitones: progress.pulsePitch.semitones),
+                                         volume: Float(progress.beepVolume), pan: pan, at: position)
+                return
+            }
+        }
+        engine.playTone(progress.beepTone(percent: percent), volume: Float(progress.beepVolume),
+                        pan: pan, at: position)
+    }
+
+    /// Progress Pulse's start, halfway and finish sounds. Call for every new
+    /// percentage of a bar (`bar` tells bars apart). Plays the sound at its own
+    /// pitch and returns true when one is due and chosen; then the step sound is
+    /// skipped. These play whatever "beep every" is set to, as in the add-on.
+    @discardableResult
+    func playProgressMilestone(percent: Int, frame: CGRect?, bar: String) -> Bool {
+        let progress = settings.data.progress
+        guard progress.beepStyle == .pulse else { return false }
+        let milestone = ProgressPulse.milestone(from: pulseProgress[bar], to: percent)
+        pulseProgress[bar] = percent
+        if pulseProgress.count > 64 { pulseProgress = [bar: percent] }
+        let id: String
+        switch milestone {
+        case .start: id = progress.pulseStartSound
+        case .halfway: id = progress.pulseHalfwaySound
+        case .finish: id = progress.pulseFinishSound
+        case nil: return false
+        }
+        guard let url = ProgressPulse.url(id) else { return false }
+        let (pan, position) = progressBeepPlace(percent: percent, frame: frame)
+        engine.playProgressSound(url, rate: 1, volume: Float(progress.beepVolume), pan: pan, at: position)
+        return true
+    }
+
+    /// Plays one Progress Pulse sound as chosen in Settings, at its own pitch.
+    func previewPulseSound(_ id: String) {
+        guard let url = ProgressPulse.url(id) else { return }
+        let (pan, position) = progressBeepPlace(percent: 50, frame: nil)
+        engine.playProgressSound(url, rate: 1, volume: Float(settings.data.progress.beepVolume), pan: pan, at: position)
+    }
+
+    /// Plays a step of a preview the way a real bar would, milestones included.
+    func playPreviewProgress(percent: Int) {
+        if !playProgressMilestone(percent: percent, frame: nil, bar: "preview") {
+            playProgressBeep(percent: percent, frame: nil)
+        }
+    }
+
+    /// Left/right pan, and the 3D position when there is one, for a beep.
+    private func progressBeepPlace(percent: Int, frame: CGRect?) -> (Float, AVAudio3DPoint?) {
+        let progress = settings.data.progress
         let placement = progressBeepPlacement
         let pan = progress.pan(percent: percent, placement: placement)
         let position: AVAudio3DPoint?
@@ -362,8 +419,7 @@ final class AppController {
         } else {
             position = nil
         }
-        engine.playTone(progress.beepTone(percent: percent), volume: Float(progress.beepVolume),
-                        pan: pan, at: position)
+        return (pan, position)
     }
 
     private var simulationTimer: Timer?
@@ -382,7 +438,9 @@ final class AppController {
         simulationTimer = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in
             guard let self else { return }
             let progress = self.settings.data.progress
-            if lastBeep == nil || percent - lastBeep! >= max(1, progress.beepEvery) || percent == 100 {
+            if self.playProgressMilestone(percent: percent, frame: nil, bar: "preview") {
+                lastBeep = percent
+            } else if lastBeep == nil || percent - lastBeep! >= max(1, progress.beepEvery) || percent == 100 {
                 lastBeep = percent
                 self.playProgressBeep(percent: percent, frame: nil)
             }
@@ -394,6 +452,7 @@ final class AppController {
     func stopProgressSimulation() {
         simulationTimer?.invalidate()
         simulationTimer = nil
+        pulseProgress["preview"] = nil
         let finish = simulationFinish
         simulationFinish = nil
         finish?()
@@ -404,7 +463,7 @@ final class AppController {
         let spacing = max(spacing, progress.beepTone(percent: 0).duration + 0.04)
         for (i, percent) in percents.enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * spacing) { [weak self] in
-                self?.playProgressBeep(percent: percent, frame: nil)
+                self?.playPreviewProgress(percent: percent)
             }
         }
     }
@@ -443,7 +502,9 @@ final class AppController {
         let key = "\(update.element.pid ?? 0):\(Int(update.frame?.minX ?? 0)),\(Int(update.frame?.minY ?? 0))"
         if progress.output == .beep || progress.output == .both {
             let last = lastBeepProgress[key]
-            if last == nil || abs(update.percent - last!) >= max(1, progress.beepEvery) {
+            if playProgressMilestone(percent: update.percent, frame: update.frame, bar: key) {
+                lastBeepProgress[key] = update.percent
+            } else if last == nil || abs(update.percent - last!) >= max(1, progress.beepEvery) {
                 lastBeepProgress[key] = update.percent
                 playProgressBeep(percent: update.percent, frame: update.frame)
             }
