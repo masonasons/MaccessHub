@@ -211,6 +211,13 @@ struct SoundEvent: Identifiable, Hashable {
         "storage.willUnmount": ["storage.unmounted", "usb.disconnected"],
         "storage.unmounted": ["usb.disconnected", "display.disconnected"],
         "storage.renamed": ["ui.menuItemSelected"],
+        // The same sounds the Classic pack derives these from.
+        "trash.added": ["ui.menuClosed", "storage.willUnmount"],
+        "trash.emptied": ["storage.unmounted", "trash.added"],
+        "folder.added": ["storage.mounted", "window.created"],
+        "folder.removed": ["storage.unmounted", "trash.added"],
+        "folder.renamed": ["storage.renamed", "storage.willUnmount"],
+        "folder.changed": ["window.created", "folder.added"],
         "usb.connected": ["storage.mounted", "bluetooth.connected", "display.connected"],
         "usb.disconnected": ["storage.unmounted", "bluetooth.disconnected", "display.disconnected"],
         "bluetooth.connected": ["usb.connected", "storage.mounted", "display.connected"],
