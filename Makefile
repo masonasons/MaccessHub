@@ -58,3 +58,6 @@ check:
 	swiftc -Onone -parse-as-library -o $(BUILD)/folder-watch-check Tests/FolderWatchCheck.swift \
 	  Sources/MaccessHub/Features/EventSounds/FolderChanges.swift
 	$(BUILD)/folder-watch-check
+	swiftc -Onone -parse-as-library -o $(BUILD)/progress-pulse-check Tests/ProgressPulseCheck.swift \
+	  Sources/MaccessHub/Sound/ProgressPulse.swift
+	$(BUILD)/progress-pulse-check

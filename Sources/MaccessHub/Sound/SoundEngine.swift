@@ -593,7 +593,7 @@ final class SoundEngine {
         func cacheKey(channels: AVAudioChannelCount) -> String {
             let ms = Int((duration * 1000).rounded())
             switch style {
-            case .classic: return "classic/\(Int(frequency.rounded()))/\(ms)/\(channels)"
+            case .classic, .pulse: return "classic/\(Int(frequency.rounded()))/\(ms)/\(channels)"
             case .pleasant: return "pleasant/\(waveform.rawValue)/\(envelope.rawValue)/\(Int(frequency.rounded()))/\(ms)/\(channels)"
             }
         }
@@ -626,7 +626,7 @@ final class SoundEngine {
         let format = position == nil ? self.format : monoFormat
         let buffer: AVAudioPCMBuffer?
         switch tone.style {
-        case .classic: buffer = toneBuffer(frequency: tone.frequency, duration: tone.duration, format: format)
+        case .classic, .pulse: buffer = toneBuffer(frequency: tone.frequency, duration: tone.duration, format: format)
         case .pleasant: buffer = pleasantBuffer(tone, format: format)
         }
         guard let buffer,
@@ -634,7 +634,7 @@ final class SoundEngine {
               startIfNeeded() else { return }
         let node: AVAudioPlayerNode
         switch tone.style {
-        case .classic:
+        case .classic, .pulse:
             // One node per path: scheduling with .interrupts on it cuts the previous beep.
             node = players[0]
         case .pleasant:
@@ -648,6 +648,53 @@ final class SoundEngine {
         if let position { node.position = position } else { node.pan = max(-1, min(1, pan)) }
         node.volume = max(0, min(1, volume))
         _ = schedule(buffer, on: node)
+    }
+
+    private var pitchedBuffers: [String: AVAudioPCMBuffer] = [:]
+    private var pitchedBytes = 0
+
+    /// Plays a Progress Pulse sound `rate` times as fast (2 is an octave up),
+    /// binaurally at `position` when given, otherwise panned by `pan`. Each
+    /// sound cuts off the one before, as the add-on does by default.
+    func playProgressSound(_ url: URL, rate: Double, volume: Float, pan: Float, at position: AVAudio3DPoint?) {
+        let format = position == nil ? self.format : monoFormat
+        guard let source = position == nil ? preload(url) : preloadMono(url),
+              let buffer = pitchedBuffer(source, url: url, rate: rate, format: format),
+              let node = (position == nil ? pools : spatialPools)[.progress]?.nodes.first,
+              startIfNeeded() else { return }
+        if let position { node.position = position } else { node.pan = max(-1, min(1, pan)) }
+        node.volume = max(0, min(1, volume))
+        guard schedule(buffer, on: node) else { return }
+        markBusy(until: ProcessInfo.processInfo.systemUptime + Double(buffer.frameLength) / format.sampleRate)
+    }
+
+    private func pitchedBuffer(_ source: AVAudioPCMBuffer, url: URL, rate: Double,
+                               format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        if abs(rate - 1) < 0.0001 { return source }
+        let key = "\(url.path)/\(Int((rate * 1000).rounded()))/\(format.channelCount)"
+        lock.lock(); if let cached = pitchedBuffers[key] { lock.unlock(); return cached }; lock.unlock()
+        guard let input = source.floatChannelData else { return nil }
+        let channels = Int(format.channelCount)
+        var rendered: [[Float]] = []
+        for channel in 0..<channels {
+            let samples = Array(UnsafeBufferPointer(start: input[channel], count: Int(source.frameLength)))
+            rendered.append(ProgressPulse.resample(samples, rate: rate))
+        }
+        let frames = rendered.first?.count ?? 0
+        guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+              let output = buffer.floatChannelData else { return nil }
+        buffer.frameLength = AVAudioFrameCount(frames)
+        for channel in 0..<channels {
+            rendered[channel].withUnsafeBufferPointer { output[channel].update(from: $0.baseAddress!, count: frames) }
+        }
+        lock.lock()
+        // One pitch per percent, so a long sound at every step adds up; start over past 32 MB.
+        let bytes = frames * channels * MemoryLayout<Float>.size
+        if pitchedBytes + bytes > 32 << 20 { pitchedBuffers.removeAll(); pitchedBytes = 0 }
+        pitchedBuffers[key] = buffer
+        pitchedBytes += bytes
+        lock.unlock()
+        return buffer
     }
 
     func stopAll() {

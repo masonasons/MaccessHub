@@ -95,7 +95,7 @@ final class BusPreviewer {
     /// A progress beep the way the real feature makes it (style, pitch, pan and
     /// placement), from the middle of the screen.
     private func beep(percent: Int, at time: TimeInterval) -> Step {
-        (time, { [app] in app.playProgressBeep(percent: percent, frame: nil) })
+        (time, { [app] in app.playPreviewProgress(percent: percent) })
     }
 
     /// The mixes of the connected disks that are turned on, or the default mix

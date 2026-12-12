@@ -503,6 +503,25 @@ struct FocusSoundsSettingsView: View {
                     .accessibilityLabel("Beep pitch at 0 percent")
                     .accessibilityValue("\(store.data.progress.beepMinHz) hertz")
                     .disabled(beepsOff)
+                } else if store.data.progress.beepStyle == .pulse {
+                    ForEach(PulseSlot.allCases) { slot in
+                        Picker(slot.title, selection: Binding(
+                            get: { store.data.progress[keyPath: slot.keyPath] },
+                            set: {
+                                store.data.progress[keyPath: slot.keyPath] = $0
+                                AppController.shared.previewPulseSound($0)
+                            })) {
+                            Text("None").tag("")
+                            ForEach(ProgressPulse.sounds) { Text($0.title).tag($0.id) }
+                        }
+                        .disabled(beepsOff)
+                    }
+                    Picker("Pitch rise as the bar fills", selection: $store.data.progress.pulsePitch) {
+                        ForEach(PulsePitchChange.allCases) { Text($0.title).tag($0) }
+                    }
+                    .disabled(beepsOff)
+                    Text("Each sound plays when you choose it. With None for the start, halfway or finish, the step sound plays there instead. With None for the step sound, only the start, halfway and finish sounds play. Those three always play at the sound's own pitch.")
+                        .font(.callout).foregroundStyle(.secondary)
                 } else {
                     Picker("Wave shape", selection: $store.data.progress.beepWaveform) {
                         ForEach(BeepWaveform.allCases) { Text($0.title).tag($0) }
@@ -572,9 +591,7 @@ struct FocusSoundsSettingsView: View {
                     .accessibilityHint(simulating ? "" : "Simulates a progress bar filling from 0 to 100 percent over about four seconds, beeping as a real one would")
                 }
                 .disabled(beepsOff)
-                Text(store.data.progress.beepStyle == .classic
-                     ? "NVDA's progress beeps, sample for sample: 40 ms, pitch doubling every 25 percent, and speech at each interval. Defaults match NVDA's."
-                     : "Pleasant beeps fade in and out and rise from the low pitch to the high pitch as the bar fills. Inspired by the Pleasant Progress Bar add-on for NVDA.")
+                Text(Self.beepStyleNote(store.data.progress.beepStyle))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Section("Sound for each kind of control") {
@@ -609,6 +626,17 @@ struct FocusSoundsSettingsView: View {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
         let name = FileManager.default.displayName(atPath: url.path)
         return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+    }
+
+    static func beepStyleNote(_ style: ProgressBeepStyle) -> String {
+        switch style {
+        case .classic:
+            return "NVDA's progress beeps, sample for sample: 40 ms, pitch doubling every 25 percent, and speech at each interval. Defaults match NVDA's."
+        case .pleasant:
+            return "Pleasant beeps fade in and out and rise from the low pitch to the high pitch as the bar fills. Inspired by the Pleasant Progress Bar add-on for NVDA."
+        case .pulse:
+            return "Sounds from the Progress Pulse add-on for NVDA by Mohd Farhan Hussain, used under the GNU GPL version 2."
+        }
     }
 
     private func chooseExcludedApps() {

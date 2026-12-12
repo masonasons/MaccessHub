@@ -6,11 +6,14 @@ enum ProgressBeepStyle: String, Codable, CaseIterable, Identifiable {
     case classic
     /// A softer beep with a chosen waveform, a fade in and out, and a pitch range.
     case pleasant
+    /// Sound files from the Progress Pulse add-on for NVDA (see ProgressPulse.swift).
+    case pulse
     var id: String { rawValue }
     var title: String {
         switch self {
         case .classic: return "Classic (NVDA)"
         case .pleasant: return "Pleasant"
+        case .pulse: return "Progress Pulse sounds"
         }
     }
 }
