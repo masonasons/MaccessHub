@@ -96,7 +96,8 @@ enum IndentPlacement: String, Codable, CaseIterable, Identifiable {
 
 /// Settings for NVDA / IndentBeeper-style line indentation reporting.
 struct IndentBeeperSettings: Codable, Equatable {
-    var enabled = true
+    /// Off until turned on: it watches text fields in every app.
+    var enabled = false
     var output: IndentOutput = .beep
     var timing: IndentReportTiming = .whenChanged
     var ignoreBlankLines = true
@@ -130,7 +131,7 @@ struct IndentBeeperSettings: Codable, Equatable {
     init() {}
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        enabled = c.value(.enabled, default: true)
+        enabled = c.value(.enabled, default: false)
         output = c.value(.output, default: .beep)
         timing = c.value(.timing, default: .whenChanged)
         ignoreBlankLines = c.value(.ignoreBlankLines, default: true)

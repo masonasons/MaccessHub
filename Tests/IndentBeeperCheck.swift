@@ -205,7 +205,7 @@ struct IndentBeeperCheck {
         let decoded = try? JSONDecoder().decode(IndentBeeperSettings.self,
                                                 from: Data(#"{"tabWidth": 2, "indentWidth": 2, "ignoreBlankLines": false}"#.utf8))
         check(decoded?.tabWidth == 2 && decoded?.indentWidth == 2 && decoded?.ignoreBlankLines == false
-              && decoded?.baseHz == 220 && decoded?.enabled == true && decoded?.placement == .leftToRight
+              && decoded?.baseHz == 220 && decoded?.enabled == false && decoded?.placement == .leftToRight
               && decoded?.stereoWidth == 80 && decoded?.sweepLevels == 6 && decoded?.pitchMode == .byLevel,
               "partial IndentBeeperSettings decoding falls back per field")
 
