@@ -61,3 +61,7 @@ check:
 	swiftc -Onone -parse-as-library -o $(BUILD)/progress-pulse-check Tests/ProgressPulseCheck.swift \
 	  Sources/MaccessHub/Sound/ProgressPulse.swift
 	$(BUILD)/progress-pulse-check
+	swiftc -Onone -parse-as-library -o $(BUILD)/indent-beeper-check Tests/IndentBeeperCheck.swift \
+	  Sources/MaccessHub/Sound/ToneSynth.swift \
+	  Sources/MaccessHub/Features/IndentBeeper/IndentLogic.swift
+	$(BUILD)/indent-beeper-check

@@ -14,6 +14,8 @@ struct SettingsView: View {
                 .tabItem { Label("Key Clicks", systemImage: "keyboard") }
             FocusSoundsSettingsView(store: store, library: library)
                 .tabItem { Label("Focus Sounds", systemImage: "scope") }
+            IndentBeeperSettingsView(store: store)
+                .tabItem { Label("Indent Beeps", systemImage: "increase.indent") }
             AppSoundsSettingsView(store: store)
                 .tabItem { Label("Apps", systemImage: "app.badge") }
             DiskSoundsSettingsView(store: store)
@@ -117,7 +119,7 @@ struct GeneralSettingsView: View {
                         }
                     }
                 }
-                Text("Accessibility access is needed for key clicks, focus sounds, position info, menu extras, and window and menu sounds. If key clicks stay silent after you allow it, also turn on MaccessHub in Input Monitoring. Automation is what lets MaccessHub speak through VoiceOver.")
+                Text("Accessibility access is needed for key clicks, focus sounds, indent beeps, position info, menu extras, and window and menu sounds. If key clicks stay silent after you allow it, also turn on MaccessHub in Input Monitoring. Automation is what lets MaccessHub speak through VoiceOver.")
                     .font(.callout).foregroundStyle(.secondary)
                 HStack {
                     Button("Open Accessibility Settings") { AccessibilityPermission.openSystemSettings() }
@@ -759,6 +761,7 @@ struct SoundProcessingSettingsView: View {
         case .focus: return "Plays focus sounds as if tabbing through a dialog."
         case .keys: return "Plays key clicks as if typing a short phrase, with a correction."
         case .progress: return "Plays beeps as if a progress bar fills from 0 to 100 percent."
+        case .indent: return "Plays indent beeps as if stepping into and back out of nested lines of code."
         case .disk: return "Plays disk clicks as if an app opens and then a file is saved, with your disks' own sounds."
         }
     }

@@ -90,6 +90,12 @@ enum Diagnostics {
         } else if let focused = AXElement.focused {
             print(PositionInfoFeature.describe(focused))
         } else { print("nothing focused") }
+        print("[Line indentation]")
+        if !AccessibilityPermission.isTrusted {
+            print("needs Accessibility permission")
+        } else {
+            print(IndentMonitor.currentFocusedMeasurement(tabWidth: 4)?.spoken ?? "not in a text field")
+        }
         print("[Menu extras]")
         if AccessibilityPermission.isTrusted {
             for (i, extra) in MenuExtrasFeature.visibleExtras().enumerated() { print("\(i + 1): \(extra.label)") }

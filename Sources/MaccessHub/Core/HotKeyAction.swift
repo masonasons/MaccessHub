@@ -9,12 +9,12 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
     // System information
     case cpuUsage, memoryUsage, diskUsage, osVersion, uptime, battery, audioDevices, clipboard, deviceBatteries, networkUsage
     // Focus & app information
-    case appInfo, positionInfo, processInfo
+    case appInfo, positionInfo, processInfo, lineIndentation
     // Menu extras: item 1–9, and 0 for the tenth
     case menuExtra1, menuExtra2, menuExtra3, menuExtra4, menuExtra5
     case menuExtra6, menuExtra7, menuExtra8, menuExtra9, menuExtra10
     // App control
-    case toggleEventSounds, toggleKeyClicks, toggleFocusSounds, toggleProgressBeepStyle, toggleDiskSounds, speakStatus, openSettings
+    case toggleEventSounds, toggleKeyClicks, toggleFocusSounds, toggleIndentBeeps, toggleProgressBeepStyle, toggleDiskSounds, speakStatus, openSettings
 
     var id: String { rawValue }
 
@@ -35,12 +35,12 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
             return .audio
         case .cpuUsage, .memoryUsage, .diskUsage, .osVersion, .uptime, .battery, .audioDevices, .clipboard, .deviceBatteries, .networkUsage:
             return .systemInfo
-        case .appInfo, .positionInfo, .processInfo:
+        case .appInfo, .positionInfo, .processInfo, .lineIndentation:
             return .focus
         case .menuExtra1, .menuExtra2, .menuExtra3, .menuExtra4, .menuExtra5,
              .menuExtra6, .menuExtra7, .menuExtra8, .menuExtra9, .menuExtra10:
             return .menuExtras
-        case .toggleEventSounds, .toggleKeyClicks, .toggleFocusSounds, .toggleProgressBeepStyle, .toggleDiskSounds,
+        case .toggleEventSounds, .toggleKeyClicks, .toggleFocusSounds, .toggleIndentBeeps, .toggleProgressBeepStyle, .toggleDiskSounds,
              .speakStatus, .openSettings:
             return .app
         }
@@ -68,6 +68,7 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
         case .appInfo: return "Speak the front app's name and version"
         case .positionInfo: return "Speak position in list or text"
         case .processInfo: return "Speak the front app's process info (press twice for details)"
+        case .lineIndentation: return "Speak line indentation"
         case .menuExtra1: return "Menu extra 1 (press twice to open it)"
         case .menuExtra2: return "Menu extra 2 (press twice to open it)"
         case .menuExtra3: return "Menu extra 3 (press twice to open it)"
@@ -81,6 +82,7 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
         case .toggleEventSounds: return "Turn event sounds on or off"
         case .toggleKeyClicks: return "Turn key clicks on or off"
         case .toggleFocusSounds: return "Turn focus sounds on or off"
+        case .toggleIndentBeeps: return "Turn indent beeps on or off"
         case .toggleProgressBeepStyle: return "Switch progress beeps between Classic and Pleasant"
         case .toggleDiskSounds: return "Turn disk sounds on or off"
         case .speakStatus: return "Speak which sounds are on"
@@ -127,7 +129,8 @@ enum HotKeyAction: String, CaseIterable, Codable, Identifiable {
         case .openSettings: return KeyCombo("=", cs)
         // Plattersong's toggle.
         case .toggleDiskSounds: return KeyCombo("k", cs)
-        case .toggleEventSounds, .toggleKeyClicks, .toggleFocusSounds, .toggleProgressBeepStyle, .speakStatus:
+        case .lineIndentation, .toggleEventSounds, .toggleKeyClicks, .toggleFocusSounds,
+             .toggleIndentBeeps, .toggleProgressBeepStyle, .speakStatus:
             return nil
         }
     }

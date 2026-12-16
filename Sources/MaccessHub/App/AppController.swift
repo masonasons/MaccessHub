@@ -32,6 +32,8 @@ final class AppController {
     let keyClicks = KeyClickMonitor()
     let focusMonitor = FocusMonitor()
     private var focusMonitorRunning = false
+    let indentMonitor = IndentMonitor()
+    private var indentMonitorRunning = false
     let progressMonitor = ProgressMonitor()
     private var progressMonitorRunning = false
     /// Last reported percent per bar identity, for beeps and speech separately.
@@ -106,6 +108,7 @@ final class AppController {
             DispatchQueue.main.async { self?.handleKey(category) }
         }
         focusMonitor.onFocus = { [weak self] slot, element, frame in self?.handleFocus(slot, element: element, frame: frame) }
+        indentMonitor.onIndent = { [weak self] measurement, element in self?.handleIndent(measurement, element: element) }
         progressMonitor.onUpdate = { [weak self] update in self?.handleProgress(update) }
         hotkeys.handler = { [weak self] action in self?.perform(action) }
         // Feedback sounds for the mute toggle bypass the event-sounds master switch.
@@ -185,6 +188,7 @@ final class AppController {
             if trusted {
                 // Observers skipped attaching while untrusted; start them over.
                 if focusMonitorRunning { focusMonitor.stop(); focusMonitor.start() }
+                if indentMonitorRunning { indentMonitor.stop(); indentMonitor.start() }
                 if monitorsRunning { eventMonitors.forEach { $0.stop(); $0.start() } }
                 if progressMonitorRunning { progressMonitor.stop(); progressMonitor.start() }
             }
@@ -253,6 +257,15 @@ final class AppController {
         } else if !data.focusSounds.enabled, focusMonitorRunning {
             focusMonitor.stop()
             focusMonitorRunning = false
+        }
+
+        indentMonitor.settings = data.indentBeeper
+        if data.indentBeeper.enabled, !indentMonitorRunning {
+            indentMonitor.start()
+            indentMonitorRunning = true
+        } else if !data.indentBeeper.enabled, indentMonitorRunning {
+            indentMonitor.stop()
+            indentMonitorRunning = false
         }
 
         diskSounds.configure(data.diskSounds)
@@ -344,6 +357,95 @@ final class AppController {
         } else {
             engine.play(url, volume: volume, bus: .focus, exclusive: true)
         }
+    }
+
+    // MARK: Indent beeps
+
+    private var indentSimulationTimer: Timer?
+    private var indentSimulationFinish: (() -> Void)?
+
+    var isIndentSimulationRunning: Bool { indentSimulationTimer != nil }
+
+    private func handleIndent(_ measurement: IndentMeasurement, element: AXElement) {
+        let data = settings.data
+        guard data.indentBeeper.enabled, !isAsleep else { return }
+        let rule = appRule(forPID: element.pid) ?? frontRule
+        var scale = 1.0
+        if let rule {
+            guard let ruleScale = rule.indentScale else { return }
+            scale = ruleScale
+        }
+        let indent = data.indentBeeper
+        if indent.output == .beep || indent.output == .both {
+            engine.playTone(indent.tone(forColumns: measurement.columns), volume: Float(indent.volume * scale),
+                            pan: indent.pan(forColumns: measurement.columns), at: nil, bus: .indent)
+        }
+        if indent.output == .speak || indent.output == .both {
+            speaker.speak(measurement.spoken)
+        }
+    }
+
+    func playIndentPreview(spaces: Int) {
+        let indent = settings.data.indentBeeper
+        let columns = max(0, spaces)
+        engine.playTone(indent.tone(forColumns: columns), volume: Float(indent.volume),
+                        pan: indent.pan(forColumns: columns), at: nil, bus: .indent)
+    }
+
+    func playIndentSample() {
+        let indent = settings.data.indentBeeper
+        let w = max(1, IndentBeeperSettings.clamp(indent.indentWidth, IndentBeeperSettings.indentWidthRange))
+        let spacing = max(0.22, indent.tone(forColumns: 0).duration + 0.06)
+        for (i, spaces) in [0, w, 2 * w, 3 * w].enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * spacing) { [weak self] in
+                self?.playIndentPreview(spaces: spaces)
+            }
+        }
+    }
+
+    func startIndentSimulation(onFinish: @escaping () -> Void) {
+        stopIndentSimulation()
+        indentSimulationFinish = onFinish
+        let w = max(1, IndentBeeperSettings.clamp(settings.data.indentBeeper.indentWidth,
+                                                  IndentBeeperSettings.indentWidthRange))
+        let sequence = [0, w, 2 * w, 3 * w, 2 * w, w, 0]
+        var index = 0
+        playIndentPreview(spaces: sequence[index])
+        index += 1
+        indentSimulationTimer = Timer.scheduledTimer(withTimeInterval: 0.28, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            if index < sequence.count {
+                self.playIndentPreview(spaces: sequence[index])
+                index += 1
+            } else {
+                self.stopIndentSimulation()
+            }
+        }
+    }
+
+    func stopIndentSimulation() {
+        indentSimulationTimer?.invalidate()
+        indentSimulationTimer = nil
+        let finish = indentSimulationFinish
+        indentSimulationFinish = nil
+        finish?()
+    }
+
+    func speakLineIndentation() {
+        guard AccessibilityPermission.isTrusted else {
+            speaker.speak("MaccessHub needs the Accessibility permission to read the focused element.")
+            return
+        }
+        let indent = settings.data.indentBeeper
+        guard let measurement = IndentMonitor.currentFocusedMeasurement(tabWidth: indent.tabWidth) else {
+            speaker.speak("No text field is focused.")
+            return
+        }
+        if indent.output != .speak {
+            engine.playTone(indent.tone(forColumns: measurement.columns), volume: Float(indent.volume),
+                            pan: indent.pan(forColumns: measurement.columns), at: nil, bus: .indent)
+        }
+        speaker.speak("\(measurement.spoken).")
     }
 
     /// Sweeps the progress beep from 0 to 100 percent in steps of 10, like a bar filling.
@@ -734,9 +836,11 @@ final class AppController {
         case .processInfo: processInfo.speakSummary()
         case .appInfo: appInfo.speakFrontmostApp()
         case .positionInfo: positionInfo.speakPosition()
+        case .lineIndentation: speakLineIndentation()
         case .toggleEventSounds: toggleEventSounds()
         case .toggleKeyClicks: toggleKeyClicks()
         case .toggleFocusSounds: toggleFocusSounds()
+        case .toggleIndentBeeps: toggleIndentBeeps()
         case .toggleProgressBeepStyle: toggleProgressBeepStyle()
         case .toggleDiskSounds: toggleDiskSounds()
         case .speakStatus: speakStatus()
@@ -754,6 +858,11 @@ final class AppController {
     func toggleFocusSounds() {
         settings.data.focusSounds.enabled.toggle()
         speaker.speak(settings.data.focusSounds.enabled ? "Focus sounds on" : "Focus sounds off")
+    }
+
+    func toggleIndentBeeps() {
+        settings.data.indentBeeper.enabled.toggle()
+        speaker.speak(settings.data.indentBeeper.enabled ? "Indent beeps on" : "Indent beeps off")
     }
 
     func toggleKeyClicks() {
@@ -786,6 +895,7 @@ final class AppController {
             "Event sounds \(data.eventSounds.enabled ? "on" : "off")",
             "key clicks \(data.keyClicks.enabled ? "on" : "off")",
             "focus sounds \(data.focusSounds.enabled ? "on" : "off")",
+            "indent beeps \(data.indentBeeper.enabled ? "on" : "off")",
             "progress bars \(data.progress.output.title.lowercased())",
             "disk sounds \(data.diskSounds.enabled ? "on" : "off")",
         ]

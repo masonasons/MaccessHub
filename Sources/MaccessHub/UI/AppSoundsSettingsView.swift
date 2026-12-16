@@ -13,7 +13,7 @@ struct AppSoundsSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Give an app its own key clicks, focus sounds and progress bar reports. For example, turn key clicks off in REAPER. The change applies while that app is in front. Apps you add here start out the same as everywhere else, so nothing changes until you pick something.")
+                Text("Give an app its own key clicks, focus sounds, indent beeps and progress bar reports. For example, turn key clicks off in REAPER. The change applies while that app is in front. Apps you add here start out the same as everywhere else, so nothing changes until you pick something.")
                     .font(.callout).foregroundStyle(.secondary)
                 Text("Event sounds stay the same in every app, because they come from the system, not from the app in front.")
                     .font(.callout).foregroundStyle(.secondary)
@@ -135,6 +135,14 @@ private struct AppSoundRuleRow: View {
             if rule.focusSounds == .quieter {
                 Stepper(value: $rule.focusPercent, in: AppSoundRule.percentRange, step: AppSoundRule.percentStep) {
                     Text("Focus sound volume in \(name): \(rule.focusPercent) percent of normal")
+                }
+            }
+            Picker("Indent beeps in \(name)", selection: $rule.indentBeeps) {
+                ForEach(AppSoundMode.allCases) { Text($0.title).tag($0) }
+            }
+            if rule.indentBeeps == .quieter {
+                Stepper(value: $rule.indentPercent, in: AppSoundRule.percentRange, step: AppSoundRule.percentStep) {
+                    Text("Indent beep volume in \(name): \(rule.indentPercent) percent of normal")
                 }
             }
             Picker("Progress bars in \(name)", selection: $rule.progress) {

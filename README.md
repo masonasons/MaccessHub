@@ -16,7 +16,8 @@ VoiceOver it falls back to the system voice.
 | **Focus sounds** – like the Unspoken add-on for NVDA: a distinct sound when focus lands on a button, checkbox, radio button, pop-up, text field, link, list row, outline row, menu item, tab, slider, image or progress indicator. Uses the Unspoken-ng default theme (GPL-2, see the pack's CREDITS.txt). Follows keyboard focus, menu highlighting, row selection, and (optionally) the VoiceOver cursor itself, by polling VoiceOver for its cursor bounds and hit-testing the item beneath. Optionally rendered with HRTF at the control's screen position, with a choice of room reverb. | – | – |
 | **Progress bars** – NVDA-style: rising beeps (110 Hz at 0 % doubling every 25 %) and/or speech every N percent as bars fill, optionally for background windows and apps. Beeps can come from the bar's place on screen, a fixed pan, or move left to right (or right to left) as the bar fills. An optional Pleasant beep sound, inspired by the [Pleasant Progress Bar](https://github.com/c469591/Pleasant-Progress-Bar) add-on for NVDA, offers a choice of wave shape (sine, square, triangle, sawtooth, pulse, white noise), a smooth or bell fade, beep length (40 to 100 ms) and the pitch at 0 and 100 percent. Or choose Progress Pulse sounds, the 14 sounds from the [Progress Pulse](https://github.com/mohd-farhan-developer/Progress_Pulse) add-on for NVDA (GPL-2, see `Resources/ProgressPulse/CREDITS.txt`): one sound for each step, rising in pitch as the bar fills, and optional sounds for when a bar starts, reaches halfway and finishes. Play Sample, Test Beeps and Hear in Context let you try the settings. | – | Optional, unassigned: switch between Classic and Pleasant beeps |
 | **Key clicks** – a click for every key while typing in a text field, with different sounds for lowercase, uppercase, digits, punctuation, space, return, tab, delete, arrows and function keys. | KeyClicks | – |
-| **Per-app sounds** – give an app its own key clicks, focus sounds and progress bar reports, for example no key clicks in REAPER. Key clicks and focus sounds can be left as they are, turned off, or played quieter (a percentage of normal). Progress bars can be turned off for that app. Settings → Apps; changes apply while the app is in front. Event sounds stay global. | – | – |
+| **Indent beeps** – NVDA-style tones (or speech) indicating the leading indentation of the current line in text editors and fields, with configurable indent width, pitch per level or per space, left-to-right stereo movement as indentation deepens, blank-line skipping, and classic or pleasant waveforms. | IndentBeeper | Optional, unassigned: turn on/off, speak line indentation |
+| **Per-app sounds** – give an app its own key clicks, focus sounds, indent beeps and progress bar reports, for example no key clicks in REAPER. Key clicks, focus sounds and indent beeps can be left as they are, turned off, or played quieter (a percentage of normal). Progress bars can be turned off for that app. Settings → Apps; changes apply while the app is in front. Event sounds stay global. | – | – |
 | **Audio devices** – cycle output and input devices, mute the microphone (confirmed by speech, a sound, or both), list devices. | Audioswitch | ⌃⇧[ ⌃⇧] ⌃⌘⇧[ ⌃⌘⇧] ⌃⇧M ⌃⇧L ⌃⌘⇧L |
 | **System information** – CPU and GPU, memory, disks, macOS version, uptime, battery, current audio devices, clipboard. Press the CPU, memory or disk shortcut twice for the top processes (count and GPU inclusion are settings); press the battery shortcut twice for health, cycles, capacity, voltage and power draw. Connected devices and their battery levels (AirPods report left, right and case; Logitech Bluetooth devices are asked directly over HID++). Network: connection type, Wi-Fi name (with Location access), signal and link rate, IP address and live send/receive speed; press twice for the processes moving the most data. | recmon | ⌃⇧1 … ⌃⇧0 |
 | **Application info** – name, version, bundle ID and path of the frontmost app. | AppInfo | ⌃⇧V |
@@ -27,14 +28,15 @@ VoiceOver it falls back to the system voice.
 
 Every shortcut can be changed or removed in **Settings → Shortcuts** (⌃⇧=
 opens it). There are also unbound shortcuts for turning event sounds, key
-clicks and focus sounds on or off.
+clicks, focus sounds and indent beeps on or off, and for speaking the current
+line's indentation.
 
 ## Sound processing
 
 **Settings → Sound Processing** gives each group of sounds its own volume,
 tone and reverb. The groups are event sounds, focus sounds, key clicks,
-progress beeps and disk sounds, so you can put reverb on focus sounds and keep key clicks dry,
-or make progress beeps brighter without touching anything else.
+progress beeps, indent beeps and disk sounds, so you can put reverb on focus sounds and keep key clicks dry,
+or make progress or indent beeps brighter without touching anything else.
 
 For each group:
 
@@ -238,7 +240,7 @@ MaccessHub.app/Contents/MacOS/MaccessHub --report
 ## Permissions
 
 - **Accessibility** – key clicks (to know when a text field is focused),
-  focus sounds, position info, menu extras, and window/menu sounds. Requested on first launch.
+  focus sounds, indent beeps, position info, menu extras, and window/menu sounds. Requested on first launch.
 - **Input Monitoring** – some macOS versions require this as well for the
   key-click event tap, and it is needed to read Logitech device batteries.
 - **Automation → VoiceOver** – asked the first time MaccessHub speaks through
@@ -259,8 +261,9 @@ key press.
 ## Credits
 
 Original spoons by Quin Marilyn (Audioswitch, recmon, AppInfo, PositionInfo,
-MenuExt), Arthur Pirika (EventSounds) and pitermach (KeyClicks). The Classic
-soundpack is their sound set. MIT licensed.
+MenuExt), Arthur Pirika (EventSounds), pitermach (KeyClicks), and pitermach
+and Talon ([IndentBeeper](https://github.com/pitermach/IndentBeeper)). The
+Classic soundpack is their sound set. MIT licensed.
 
 Disk sounds are ported from Onj's
 [Plattersong](https://github.com/OnjLouis/Plattersong) (MIT), including its

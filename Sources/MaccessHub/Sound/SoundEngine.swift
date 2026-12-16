@@ -61,8 +61,8 @@ final class SoundEngine {
     /// The last wait between retries; doubles on each failure, up to 30 s.
     private var retryDelay: TimeInterval = 0
     private var retryWork: DispatchWorkItem?
-    /// Which Progress player the next Pleasant beep uses.
-    private var nextBeepVoice = 0
+    /// Which player the next Pleasant beep uses, per bus.
+    private var nextBeepVoice: [SoundBus: Int] = [:]
 
     /// Players for one group. Round-robin, except that an exclusive sound reuses
     /// the node it last played on so a repeat cuts off the previous copy.
@@ -86,8 +86,10 @@ final class SoundEngine {
     }
 
     /// Plain players per group: events overlap the most, key clicks cut each
-    /// other off, progress beeps get `beepVoices` (see there).
-    private static let plainVoices: [SoundBus: Int] = [.events: 6, .keys: 4, .focus: 3, .progress: beepVoices, .disk: 0]
+    /// other off, progress and indent beeps get `beepVoices` (see there).
+    private static let plainVoices: [SoundBus: Int] = [
+        .events: 6, .keys: 4, .focus: 3, .progress: beepVoices, .indent: beepVoices, .disk: 0,
+    ]
     /// HRTF players per group.
     private static let spatialVoices: [SoundBus: Int] = [.focus: 5, .progress: beepVoices]
 
@@ -592,9 +594,10 @@ final class SoundEngine {
         /// Everything that changes the samples, so differently shaped beeps never share a cache entry.
         func cacheKey(channels: AVAudioChannelCount) -> String {
             let ms = Int((duration * 1000).rounded())
+            let dHz = Int((frequency * 10).rounded())
             switch style {
-            case .classic, .pulse: return "classic/\(Int(frequency.rounded()))/\(ms)/\(channels)"
-            case .pleasant: return "pleasant/\(waveform.rawValue)/\(envelope.rawValue)/\(Int(frequency.rounded()))/\(ms)/\(channels)"
+            case .classic, .pulse: return "classic/\(dHz)/\(ms)/\(channels)"
+            case .pleasant: return "pleasant/\(waveform.rawValue)/\(envelope.rawValue)/\(dHz)/\(ms)/\(channels)"
             }
         }
     }
@@ -620,34 +623,36 @@ final class SoundEngine {
         return buffer
     }
 
-    /// Plays a beep, binaurally at `position` when given, otherwise through the
-    /// plain mixer panned by `pan` (-1 left ... 1 right; ignored when spatial).
-    func playTone(_ tone: Tone, volume: Float, pan: Float, at position: AVAudio3DPoint?) {
-        let format = position == nil ? self.format : monoFormat
+    /// Plays a beep, binaurally at `position` when given and supported by `bus`,
+    /// otherwise through the plain mixer panned by `pan` (-1 left ... 1 right).
+    func playTone(_ tone: Tone, volume: Float, pan: Float, at position: AVAudio3DPoint?, bus: SoundBus = .progress) {
+        let spatialPlayers = position != nil ? spatialPools[bus]?.nodes : nil
+        let useSpatial = spatialPlayers?.isEmpty == false
+        guard let players = useSpatial ? spatialPlayers : pools[bus]?.nodes, !players.isEmpty else { return }
+        let format = useSpatial ? monoFormat : self.format
         let buffer: AVAudioPCMBuffer?
         switch tone.style {
         case .classic, .pulse: buffer = toneBuffer(frequency: tone.frequency, duration: tone.duration, format: format)
         case .pleasant: buffer = pleasantBuffer(tone, format: format)
         }
-        guard let buffer,
-              let players = (position == nil ? pools : spatialPools)[.progress]?.nodes, !players.isEmpty,
-              startIfNeeded() else { return }
+        guard let buffer, startIfNeeded() else { return }
         let node: AVAudioPlayerNode
         switch tone.style {
         case .classic, .pulse:
             // One node per path: scheduling with .interrupts on it cuts the previous beep.
             node = players[0]
         case .pleasant:
-            // Rotate through the Progress players so the previous beep fades out by itself.
+            // Rotate through the bus's players so the previous beep fades out by itself.
             lock.lock()
-            nextBeepVoice = (nextBeepVoice + 1) % players.count
-            let index = nextBeepVoice
+            let index = ((nextBeepVoice[bus] ?? 0) + 1) % players.count
+            nextBeepVoice[bus] = index
             lock.unlock()
             node = players[index]
         }
-        if let position { node.position = position } else { node.pan = max(-1, min(1, pan)) }
+        if useSpatial, let position { node.position = position } else { node.pan = max(-1, min(1, pan)) }
         node.volume = max(0, min(1, volume))
-        _ = schedule(buffer, on: node)
+        guard schedule(buffer, on: node) else { return }
+        markBusy(until: ProcessInfo.processInfo.systemUptime + Double(buffer.frameLength) / format.sampleRate)
     }
 
     private var pitchedBuffers: [String: AVAudioPCMBuffer] = [:]
