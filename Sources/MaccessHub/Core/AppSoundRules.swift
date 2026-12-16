@@ -39,6 +39,9 @@ struct AppSoundRule: Codable, Identifiable, Equatable {
     var focusSounds: AppSoundMode = .same
     /// Percent of the normal focus sound volume when `focusSounds` is `.quieter`.
     var focusPercent = 50
+    var indentBeeps: AppSoundMode = .same
+    /// Percent of the normal indent beep volume when `indentBeeps` is `.quieter`.
+    var indentPercent = 50
     var progress: AppProgressMode = .same
 
     var id: String { bundleID }
@@ -59,6 +62,8 @@ struct AppSoundRule: Codable, Identifiable, Equatable {
         keyClickPercent = c.value(.keyClickPercent, default: 50)
         focusSounds = c.value(.focusSounds, default: .same)
         focusPercent = c.value(.focusPercent, default: 50)
+        indentBeeps = c.value(.indentBeeps, default: .same)
+        indentPercent = c.value(.indentPercent, default: 50)
         progress = c.value(.progress, default: .same)
     }
 
@@ -66,6 +71,8 @@ struct AppSoundRule: Codable, Identifiable, Equatable {
     var keyClickScale: Double? { Self.scale(keyClicks, keyClickPercent) }
     /// Multiplier for focus sound volume: nil means silent.
     var focusScale: Double? { Self.scale(focusSounds, focusPercent) }
+    /// Multiplier for indent beep volume: nil means silent.
+    var indentScale: Double? { Self.scale(indentBeeps, indentPercent) }
 
     private static func scale(_ mode: AppSoundMode, _ percent: Int) -> Double? {
         switch mode {
@@ -94,6 +101,11 @@ struct AppSoundRule: Codable, Identifiable, Equatable {
         case .same: break
         case .off: parts.append("focus sounds off")
         case .quieter: parts.append("focus sounds \(focusPercent) percent")
+        }
+        switch indentBeeps {
+        case .same: break
+        case .off: parts.append("indent beeps off")
+        case .quieter: parts.append("indent beeps \(indentPercent) percent")
         }
         if progress == .off { parts.append("progress bars off") }
         return "\(displayName): " + (parts.isEmpty ? "same as everywhere" : parts.joined(separator: ", "))

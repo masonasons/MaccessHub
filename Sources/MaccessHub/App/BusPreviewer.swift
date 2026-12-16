@@ -112,6 +112,10 @@ final class BusPreviewer {
         return (time, { [app] in app.engine.playStream(pcm, interrupt: false) })
     }
 
+    private func indent(spaces: Int, at time: TimeInterval) -> Step {
+        (time, { [app] in app.playIndentPreview(spaces: spaces) })
+    }
+
     /// One representative sound (a few for clicks and beeps, which are too short to judge alone).
     private func sample(_ bus: SoundBus) -> [Step] {
         switch bus {
@@ -125,6 +129,9 @@ final class BusPreviewer {
             return [key("key.lower", at: 0), key("key.lower", at: 0.25), key("key.lower", at: 0.5)].compactMap { $0 }
         case .progress:
             return [beep(percent: 0, at: 0), beep(percent: 50, at: 0.3), beep(percent: 100, at: 0.6)]
+        case .indent:
+            let w = max(1, IndentBeeperSettings.clamp(data.indentBeeper.indentWidth, IndentBeeperSettings.indentWidthRange))
+            return [indent(spaces: 0, at: 0), indent(spaces: w, at: 0.25), indent(spaces: 2 * w, at: 0.5)]
         case .disk:
             // Read, read, write, write, then both together.
             let click = diskClicks[0]
@@ -171,6 +178,11 @@ final class BusPreviewer {
             return stride(from: 0, through: 100, by: 5).enumerated().map { i, percent in
                 beep(percent: percent, at: Double(i) * 0.1)
             }
+        case .indent:
+            // Stepping into and back out of nested blocks of code.
+            let w = max(1, IndentBeeperSettings.clamp(data.indentBeeper.indentWidth, IndentBeeperSettings.indentWidthRange))
+            let levels = [0, w, 2 * w, 3 * w, 2 * w, w, 0]
+            return levels.enumerated().map { i, spaces in indent(spaces: spaces, at: Double(i) * 0.28) }
         case .disk:
             // An app opening (a burst of reads), a pause, then a file being
             // saved (writes with a few reads), sampled every 25 ms as for real.

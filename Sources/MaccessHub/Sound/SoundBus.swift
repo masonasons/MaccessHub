@@ -5,7 +5,7 @@ import Foundation
 /// reverb, so each group can sound different (reverb on focus sounds but not on
 /// key clicks, more treble on progress beeps, and so on).
 enum SoundBus: String, Codable, CaseIterable, Identifiable {
-    case events, focus, keys, progress, disk
+    case events, focus, keys, progress, indent, disk
 
     var id: String { rawValue }
 
@@ -15,6 +15,7 @@ enum SoundBus: String, Codable, CaseIterable, Identifiable {
         case .focus: return "Focus sounds"
         case .keys: return "Key clicks"
         case .progress: return "Progress beeps"
+        case .indent: return "Indent beeps"
         case .disk: return "Disk sounds"
         }
     }
@@ -120,6 +121,7 @@ struct SoundProcessingSettings: Codable, Equatable {
     var focus = AudioBusSettings()
     var keys = AudioBusSettings()
     var progress = AudioBusSettings()
+    var indent = AudioBusSettings()
     var disk = AudioBusSettings()
 
     init() {}
@@ -129,6 +131,7 @@ struct SoundProcessingSettings: Codable, Equatable {
         focus = c.value(.focus, default: AudioBusSettings())
         keys = c.value(.keys, default: AudioBusSettings())
         progress = c.value(.progress, default: AudioBusSettings())
+        indent = c.value(.indent, default: AudioBusSettings())
         disk = c.value(.disk, default: AudioBusSettings())
     }
 
@@ -139,6 +142,7 @@ struct SoundProcessingSettings: Codable, Equatable {
             case .focus: return focus
             case .keys: return keys
             case .progress: return progress
+            case .indent: return indent
             case .disk: return disk
             }
         }
@@ -148,6 +152,7 @@ struct SoundProcessingSettings: Codable, Equatable {
             case .focus: focus = newValue
             case .keys: keys = newValue
             case .progress: progress = newValue
+            case .indent: indent = newValue
             case .disk: disk = newValue
             }
         }

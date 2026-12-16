@@ -90,6 +90,26 @@ struct AXElement {
         return (value as? NSNumber)?.intValue
     }
 
+    func parameterizedRange(_ attribute: String, parameter: Int) -> CFRange? {
+        var value: CFTypeRef?
+        let status = AXUIElementCopyParameterizedAttributeValue(element, attribute as CFString,
+                                                                parameter as CFNumber, &value)
+        guard status == .success, let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        var range = CFRange()
+        return AXValueGetValue(value as! AXValue, .cfRange, &range) ? range : nil
+    }
+
+    func parameterizedString(_ attribute: String, range: CFRange) -> String? {
+        var mutable = range
+        guard let parameter = AXValueCreate(.cfRange, &mutable) else { return nil }
+        var value: CFTypeRef?
+        let status = AXUIElementCopyParameterizedAttributeValue(element, attribute as CFString, parameter, &value)
+        guard status == .success, let value else { return nil }
+        if let s = value as? String { return s }
+        if let attr = value as? NSAttributedString { return attr.string }
+        return nil
+    }
+
     var role: String? { string(kAXRoleAttribute) }
     var subrole: String? { string(kAXSubroleAttribute) }
     var title: String? { string(kAXTitleAttribute) }

@@ -416,12 +416,27 @@ struct DiskSoundSettings: Codable, Equatable {
     }
 }
 
+extension IndentBeeperSettings {
+    /// The tone for `columns` of leading indentation, in whichever style is chosen.
+    func tone(forColumns columns: Int) -> SoundEngine.Tone {
+        let (frequency, duration) = pitchAndDuration(forColumns: columns)
+        switch beepStyle {
+        case .classic:
+            return .classic(frequency: frequency, duration: duration)
+        case .pleasant:
+            return SoundEngine.Tone(style: .pleasant, waveform: beepWaveform, envelope: beepEnvelope,
+                                    frequency: frequency, duration: duration)
+        }
+    }
+}
+
 struct SettingsData: Codable {
     var general = GeneralSettings()
     var eventSounds = EventSoundSettings()
     var keyClicks = KeyClickSettings()
     var focusSounds = FocusSoundSettings()
     var progress = ProgressSettings()
+    var indentBeeper = IndentBeeperSettings()
     var audioDevices = AudioDeviceSettings()
     var menuExtras = MenuExtraSettings()
     var systemInfo = SystemInfoSettings()
@@ -433,7 +448,7 @@ struct SettingsData: Codable {
     /// action raw value → combo; absent means the default binding.
     var hotkeys: [String: KeyCombo] = [:]
     var disabledHotkeys: Set<String> = []
-    /// Per-app changes to key clicks, focus sounds and progress bars.
+    /// Per-app changes to key clicks, focus sounds, indent beeps and progress bars.
     var appSoundRules: [AppSoundRule] = []
 
     init() {}
@@ -444,6 +459,7 @@ struct SettingsData: Codable {
         keyClicks = c.value(.keyClicks, default: KeyClickSettings())
         focusSounds = c.value(.focusSounds, default: FocusSoundSettings())
         progress = c.value(.progress, default: ProgressSettings())
+        indentBeeper = c.value(.indentBeeper, default: IndentBeeperSettings())
         audioDevices = c.value(.audioDevices, default: AudioDeviceSettings())
         menuExtras = c.value(.menuExtras, default: MenuExtraSettings())
         systemInfo = c.value(.systemInfo, default: SystemInfoSettings())
