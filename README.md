@@ -217,9 +217,10 @@ make run        # build and launch
 make install    # Release build copied to /Applications and launched
 ```
 
-`scripts/package.sh` builds a Developer ID-signed, notarized DMG in `dist/`
-(unsigned if no identity is present), and `scripts/release.sh vX.Y.Z` tags
-and publishes it as a GitHub release. Pre-built DMGs are on the
+`scripts/package.sh` builds a universal app for Intel and Apple silicon and
+packages it into a Developer ID-signed, notarized DMG in `dist/` (unsigned if
+no identity is present). `scripts/release.sh vX.Y.Z` tags and publishes it as a
+GitHub release. Pre-built DMGs are on the
 [Releases](https://github.com/masonasons/MaccessHub/releases) page.
 
 Updates are delivered with [Sparkle](https://sparkle-project.org): the app
