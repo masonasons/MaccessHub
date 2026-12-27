@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# package.sh — build MaccessHub (Release) and package it into dist/MaccessHub.dmg.
+# package.sh — build a universal MaccessHub release and package it into dist/MaccessHub.dmg.
 #
 # With a "Developer ID Application" identity in the keychain the app is signed
 # with the hardened runtime, the DMG is signed, and — when an ASC API key env
@@ -41,12 +41,18 @@ fi
 
 VERSION="${VERSION:-$(grep -m1 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([^"]+)".*/\1/')}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD)}"
-echo "==> Building $APP $VERSION ($BUILD_NUMBER), Release"
+echo "==> Building $APP $VERSION ($BUILD_NUMBER), universal Release (arm64 and x86_64)"
 xcodebuild -project "$PROJ" -scheme "$APP" -configuration Release \
+  -destination 'generic/platform=macOS' \
   -derivedDataPath build/pkg \
+  ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" build >/dev/null
 BUNDLE="build/pkg/Build/Products/Release/$APP.app"
+if ! xcrun lipo "$BUNDLE/Contents/MacOS/$APP" -verify_arch arm64 x86_64; then
+  echo "Expected $APP to contain both arm64 and x86_64 before packaging" >&2
+  exit 1
+fi
 
 if [ -n "$DEVID" ]; then
   echo "==> Signing with Developer ID + hardened runtime ($DEVID)"
